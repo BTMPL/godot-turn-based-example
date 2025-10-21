@@ -1,0 +1,87 @@
+[gd_scene load_steps=15 format=3 uid="uid://cmuxs50hmg8f6"]
+
+[ext_resource type="PackedScene" uid="uid://dwxdl6tkvd55k" path="res://Models/Rock_0/Rock.tscn" id="1_1bvp3"]
+[ext_resource type="PackedScene" uid="uid://cfr7h8g71lsm2" path="res://Models/Tree.tscn" id="4_lquwl"]
+[ext_resource type="Script" uid="uid://eapjoanvo24p" path="res://Scripts/grid.gd" id="5_5vw27"]
+[ext_resource type="PackedScene" uid="uid://7qcyjrphudvi" path="res://Scenes/player.tscn" id="5_lquwl"]
+[ext_resource type="PackedScene" uid="uid://dut3gyo4e7qbo" path="res://Models/Pedestal.tscn" id="6_7mycd"]
+[ext_resource type="Script" uid="uid://fnrt81l80b8w" path="res://Scripts/pedestal.gd" id="7_272bh"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_lquwl"]
+
+[sub_resource type="Sky" id="Sky_7mycd"]
+sky_material = SubResource("ProceduralSkyMaterial_lquwl")
+
+[sub_resource type="Environment" id="Environment_272bh"]
+background_mode = 2
+sky = SubResource("Sky_7mycd")
+fog_enabled = true
+fog_light_color = Color(0.31895196, 0.5856644, 0.72685456, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_7mycd"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_7mycd"]
+points = PackedVector3Array(0, 0.5, 0.5, 0.5, -0.5, 0.5, 0, 0.5, -0.5, -0.5, -0.5, 0.5, 0.5, -0.5, -0.5, -0.5, -0.5, -0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5vw27"]
+albedo_color = Color(0.12156863, 0.21568628, 0.16470589, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5vw27"]
+material = SubResource("StandardMaterial3D_5vw27")
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_kek77"]
+points = PackedVector3Array(0.5, 0.5, 0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5)
+
+[node name="Main" type="Node3D"]
+
+[node name="Tree2" parent="." instance=ExtResource("4_lquwl")]
+transform = Transform3D(0.8892568, 0, -0.45740837, 0, 1, 0, 0.45740837, 0, 0.8892568, 10.551077, 0.00086650945, 6.3589067)
+
+[node name="Tree" parent="." instance=ExtResource("4_lquwl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3960557, 0.0008669863, 1.6884357)
+
+[node name="Rock" parent="." instance=ExtResource("1_1bvp3")]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, -4.290822, -1.1764746, -4.616935)
+collision_layer = 4097
+
+[node name="Rock2" parent="." instance=ExtResource("1_1bvp3")]
+transform = Transform3D(6, 0, 0, 0, 5.17434, 3.037467, 0, -3.037467, 5.17434, -9.648569, -3.1177435, 5.543577)
+collision_layer = 4097
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9191972, 0.39379755, 0, -0.39379755, 0.9191972, 0, 3.0518513, 0)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_272bh")
+
+[node name="Player" parent="." instance=ExtResource("5_lquwl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.916208, 0)
+
+[node name="Pedestal" parent="." instance=ExtResource("6_7mycd")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1001148, 0.02277708, 6.523655)
+script = ExtResource("7_272bh")
+interact_prompt = "Toggle"
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="."]
+transform = Transform3D(5, 0, 0, 0, 1, 0, 0, 0, 5, 9.475335, 0.88210654, -4.081)
+mesh = SubResource("PrismMesh_7mycd")
+skeleton = NodePath("../MeshInstance3D")
+script = ExtResource("5_5vw27")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D2"]
+collision_layer = 4097
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D2/StaticBody3D"]
+shape = SubResource("ConvexPolygonShape3D_7mycd")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(10, 0, 0, 0, 1, 0, 0, 0, 10, -0.1571188, 0, 0)
+mesh = SubResource("BoxMesh_5vw27")
+skeleton = NodePath("")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D"]
+collision_layer = 4097
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D/StaticBody3D"]
+shape = SubResource("ConvexPolygonShape3D_kek77")
