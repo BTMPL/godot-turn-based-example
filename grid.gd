@@ -1,6 +1,7 @@
 extends MeshInstance3D
 
 @onready var model = $"."
+@onready var staticBody = $"StaticBody3D"
 
 @export var tile_size:float = 1
 @export var tile_safe_space:float = 0.2
@@ -13,6 +14,9 @@ var tile_actual_size = tile_size - tile_safe_space
 
 var world_tiles = {};
 
+var tilesX: int = 0
+var tilesZ: int = 0
+
 var textures = {
 	"DEBUG": ImageTexture.create_from_image(Image.load_from_file("res://Assets/Tiles/debug.png")),
 	"MOVE": ImageTexture.create_from_image(Image.load_from_file("res://Assets/Tiles/accessable.png")),
@@ -20,10 +24,14 @@ var textures = {
 }
 
 func _ready() -> void:
+	staticBody.input_event.connect(_on_static_body_3d_input_event)
 	_create_world_grid()
 	
-	for key in world_tiles:		
-		_render_tile(key)
+	for key in world_tiles:
+		_render_tile(key)		
+	pass
+
+func _exit_tree():
 	pass
 	
 func _render_tile(index, color = null):
@@ -36,8 +44,9 @@ func _render_tile(index, color = null):
 	var p2 = tile.corners[1]
 	var p3 = tile.corners[2]
 	var p4 = tile.corners[3]
-	
+	 
 	var m = MeshInstance3D.new()
+	world_tiles[index].mesh = m
 	m.position = Vector3.ZERO;
 
 	var vertices = PackedVector3Array()
@@ -79,20 +88,19 @@ func _render_tile(index, color = null):
 	arr_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays)
 	
 	var mat = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true		
-	m.mesh = arr_mesh;	
+	mat.vertex_color_use_as_albedo = true
 	mat.albedo_texture = textures.MOVE
-	
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 	arr_mesh.surface_set_material(0, mat)
 	
+	m.mesh = arr_mesh;	
 	model.add_child(m)
 	
 func _create_world_grid():
 	var size = model.get_aabb().size * model.scale;
-	var tilesX: int = floor(size.x / tile_size)
-	var tilesZ: int = floor(size.z / tile_size)
+	tilesX = floor(size.x / tile_size)
+	tilesZ = floor(size.z / tile_size)
 	
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 		
@@ -147,3 +155,40 @@ func _create_world_grid():
 			index += 1
 	
 	pass
+
+func _reset_mesh_color():
+	for i in world_tiles:
+		var tile = world_tiles[i]
+		var mesh = (tile.mesh as MeshInstance3D)
+		var arr_mesh = (mesh.mesh as ArrayMesh)
+		var mat2 = arr_mesh.surface_get_material(0)
+		(mat2 as StandardMaterial3D).albedo_color = Color(1, 1, 1, 1)
+		
+func _on_static_body_3d_input_event(camera: Node, event: InputEvent, event_position: Vector3, normal: Vector3, shape_idx: int) -> void:
+	var _tile_size_x = tile_size / scale.x;
+	var _tile_size_z = tile_size / scale.z;
+	var x = (event_position.x - model.position.x) / scale.x
+	var z = (event_position.z - model.position.z) / scale.z
+	
+
+	
+	_reset_mesh_color()
+	
+	for i in world_tiles:
+		var tile_coords = (world_tiles[i].corners[0] as Vector3)
+		if (tile_coords.x < x and tile_coords.x + _tile_size_x > x) and (tile_coords.z < z and tile_coords.z + _tile_size_z > z):
+			var tile = world_tiles[i]
+			var mesh = (tile.mesh as MeshInstance3D)
+			var arr_mesh = (mesh.mesh as ArrayMesh)
+			var mat2 = arr_mesh.surface_get_material(0)
+			(mat2 as StandardMaterial3D).albedo_color = Color(1, 0, 0, 1)
+			
+			pass
+			#print(world_tiles[i])
+		# is tile.x < x and tile.x + tile_size > x? we're in the right column
+		# is tile.z < z and tile.z + tile_size > z? we'rei n the right row
+		# this is the right tile
+		pass
+	
+	
+	pass # Replace with function body.

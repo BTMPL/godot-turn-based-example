@@ -19,7 +19,7 @@ var camera_look_input: Vector2
 @onready var camera = $Camera3D
 @onready var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity") * gravity_modifier
 
-func _ready() -> void:	
+func _ready() -> void:
 	pass
 
 func _input(event: InputEvent) -> void:
@@ -31,13 +31,12 @@ func _process(delta: float) -> void:
 	pass
 	
 func _physics_process(delta: float) -> void:
-	return
 	
 	if Input.is_key_pressed(KEY_R):
 		position = Vector3(0,0,0)
 	
-	if !is_on_floor():
-		velocity.y -= gravity * delta
+	#if !is_on_floor():
+		#velocity.y -= gravity * delta
 		
 	if Input.is_action_just_pressed("jump") and is_on_floor():
 		velocity.y = jump_force
