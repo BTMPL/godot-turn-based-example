@@ -28,6 +28,12 @@ func _ready() -> void:
 	
 	tile_size = grid_size + grid_gap * 2
 	
+	print({
+		"grid_size": grid_size,
+		"grid_gap": grid_gap,
+		"tile_size": tile_size
+	})
+	
 
 	var mapX = aabb.size.x
 	var mapZ = aabb.size.z
@@ -48,65 +54,37 @@ func _ready() -> void:
 	_calculate_grid(aabb.position.x, aabb.position.z);
 	_render_grid()
 	
+
 	_render_faces()
 	
 	pass
 	
 func _render_faces():
 	
-	var thickness = 0.05;
+	var faces = [];
 	
-	
-	var faces = _lines;
-	
-	faces = [[
-		Vector3( 1.0, 2.4,  1.0),
-		Vector3(-1.0, 2.3,  1.0),
-		Vector3(-1.0, 2.7, -1.0),
-		Vector3( 1.0, 2.8, -1.0),
-	]]
-	
-	for i in range(_lines.size() / 4):
+	for i in range(_lines.size() / 4.0):
+		faces.append([
+			_lines[i * 4][0],
+			_lines[i * 4 + 1][0],
+			_lines[i * 4 + 2][0],
+			_lines[i * 4 + 3][0],
+		])
 		
-		var a = _lines[i][0]
-		var b = _lines[i + 1][0]
-		var c = _lines[i + 2][0]
-		var d = _lines[i + 3][0]		
+	
+	var tile_depth = 0.005
+	for face in faces:		
+		var offset = mesh.position.y
+		var a = face[0] - Vector3(0, offset, 0)
+		var b = face[1] - Vector3(0, offset, 0)
+		var c = face[2] - Vector3(0, offset, 0)
+		var d = face[3] - Vector3(0, offset, 0)
 		var corners = [a, b, c, d]
-		var mesh_instance = create_box_from_top_corners(corners, 0.05)
-		mesh.add_child(mesh_instance)
 		
-		# b d a c
-		#var boxMesh = MeshInstance3D.new()
-		#boxMesh.cast_shadow = 0
-		#boxMesh.position = faces[i * 4][0]
-		#print(boxMesh.position)
-		#
-		#boxMesh.rotate(Vector3(1,0,0), deg_to_rad(90))
-		#boxMesh.mesh = BoxMesh.new()
-		#boxMesh.mesh.size = Vector3(grid_size,grid_size,0.05)	
-		#mesh.add_child(boxMesh)
-		#
-		#
-		#var a = _lines[i][0]
-		#var b = _lines[i + 1][0]
-		#var c = _lines[i + 2][0]
-		#var d = _lines[i + 3][0]
-		
-		#mesh.add_child(create_box_from_points(b, d, a, c))
-		
-		
+		mesh.add_child(create_box_from_top_corners(corners, tile_depth))
+
 		pass		
-	
-	#for i in range(2):
-		#var boxMesh = MeshInstance3D.new()
-		#boxMesh.cast_shadow = 0
-		#boxMesh.position = Vector3(i, i, i)
-		#boxMesh.rotate(Vector3(1,0,0), deg_to_rad(90))
-		#boxMesh.mesh = BoxMesh.new()
-		#boxMesh.mesh.size = Vector3(1,1,0.05)	
-		#mesh.add_child(boxMesh)
-	#pass
+
 func create_box_from_top_corners(corners: Array, height: float = 1.0) -> MeshInstance3D:
 	assert(corners.size() == 4)
 
@@ -130,7 +108,7 @@ func create_box_from_top_corners(corners: Array, height: float = 1.0) -> MeshIns
 
 	# Check the 4th point distance to plane
 	var plane_d := n.dot(pts[0])
-	var dist_p3: float = abs(n.dot(pts[3]) - plane_d)
+	var dist_p3 = abs(n.dot(pts[3]) - plane_d)
 	if dist_p3 > 1e-4:
 		push_warning("Points are not perfectly coplanar (distance ~%f). Proceeding anyway." % dist_p3)
 
@@ -172,12 +150,12 @@ func create_box_from_top_corners(corners: Array, height: float = 1.0) -> MeshIns
 	# Along u: edges (P0->P1) and (P3->P2)
 	var len_u1 := (Q[1].x - Q[0].x)
 	var len_u2 := (Q[2].x - Q[3].x)
-	var size_x: float = (abs(len_u1) + abs(len_u2)) * 0.5
+	var size_x = (abs(len_u1) + abs(len_u2)) * 0.5
 
 	# Along v: edges (P0->P3) and (P1->P2)
 	var len_v1 := (Q[3].y - Q[0].y)
 	var len_v2 := (Q[2].y - Q[1].y)
-	var size_z: float = (abs(len_v1) + abs(len_v2)) * 0.5
+	var size_z = (abs(len_v1) + abs(len_v2)) * 0.5
 
 	if size_x < 1e-6 or size_z < 1e-6:
 		push_error("Computed edge length is near zero; are points valid?")
@@ -205,7 +183,7 @@ func create_box_from_top_corners(corners: Array, height: float = 1.0) -> MeshIns
 	mesh_instance.transform = Transform3D(basis, origin)
 
 	return mesh_instance
-	
+
 	
 func _get_line_material() -> StandardMaterial3D:
 	var mat : StandardMaterial3D
@@ -238,33 +216,33 @@ func _render_grid():
 	
 	im.surface_end()
 	pass
-	
-	
+
 func _calculate_grid(offsetX: float, offsetZ: float):
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var indices = []
-	var scale = mesh.scale.x
+	
+	
 	for x in tilesX:
 		for z in tilesZ:
-			var corners = [
-				[(x * tile_size + grid_gap + offsetX) * scale, 0,(z * tile_size + grid_gap + offsetZ) * scale],
-				[((x + 1) * tile_size - grid_gap + offsetX) * scale, 0, (z * tile_size + grid_gap + offsetZ) * scale],
-				[((x + 1) * tile_size - grid_gap + offsetX) * scale, 0, ((z + 1) * tile_size - grid_gap + offsetZ) * scale],
-				[(x * tile_size + grid_gap + offsetX) * scale, 0, ((z + 1) * tile_size - grid_gap + offsetZ) * scale],
-			]	
+			var corners: Array[Vector3] = [
+				Vector3((x * tile_size + grid_gap + offsetX) , 0,(z * tile_size + grid_gap + offsetZ) ) * mesh.scale,
+				Vector3(((x + 1) * tile_size - grid_gap + offsetX) , 0, (z * tile_size + grid_gap + offsetZ) ) * mesh.scale,
+				Vector3(((x + 1) * tile_size - grid_gap + offsetX), 0, ((z + 1) * tile_size - grid_gap + offsetZ) ) * mesh.scale,
+				Vector3((x * tile_size + grid_gap + offsetX) , 0, ((z + 1) * tile_size - grid_gap + offsetZ) ) * mesh.scale,
+			]		
 
 			var tile = []
 			for index in corners.size():
-				var from = Vector3(corners[index][0], 1000, corners[index][2]) + mesh.position;
-				var to = Vector3(corners[index][0], -1000, corners[index][2]) + mesh.position;
+				var from = Vector3(corners[index].x, 1000, corners[index].z) + mesh.position;
+				
+				var to = Vector3(corners[index].x, -1000, corners[index].z) + mesh.position;
 				var result = space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1 << (collision_layer_nr - 1)));
 				if result:			
 					tile.append(
 						Vector3(
-							corners[index][0],
+							corners[index].x,
 							((result.position.y + mesh.position.y * (mesh.scale.y - 1) + grid_height * mesh.scale.y)),
-							corners[index][2]
-						) / Vector3(scale, mesh.scale.y, scale)
+							corners[index].z
+						) / mesh.scale
 					)
 			
 			if (tile.size() == 4):

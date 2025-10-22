@@ -31,6 +31,10 @@ func _process(delta: float) -> void:
 	pass
 	
 func _physics_process(delta: float) -> void:
+	return
+	
+	if Input.is_key_pressed(KEY_R):
+		position = Vector3(0,0,0)
 	
 	if !is_on_floor():
 		velocity.y -= gravity * delta
