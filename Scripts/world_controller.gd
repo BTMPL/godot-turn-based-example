@@ -50,7 +50,6 @@ func connect_body(model: MeshInstance3D, staticBody: StaticBody3D):
 		var tile = highlight_tile(model, get_tile_at(model, x, z))
 		if tile:
 			for d in ['N','S','E','W']:
-			#for d in ['W']:
 				var next = get_adjacent_tile(model, tile, d);
 				if next:
 					highlight_tile(model, next, Color(0, 1, 0, 0.25))

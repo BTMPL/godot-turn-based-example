@@ -1,9 +1,7 @@
-[gd_scene load_steps=11 format=3 uid="uid://cmuxs50hmg8f6"]
+[gd_scene load_steps=9 format=3 uid="uid://cmuxs50hmg8f6"]
 
-[ext_resource type="Script" uid="uid://bj8udomidf23d" path="res://grid.gd" id="4_1bvp3"]
-[ext_resource type="PackedScene" uid="uid://7qcyjrphudvi" path="res://Scenes/player.tscn" id="5_lquwl"]
-[ext_resource type="PackedScene" uid="uid://dut3gyo4e7qbo" path="res://Models/Pedestal.tscn" id="6_7mycd"]
-[ext_resource type="Script" uid="uid://fnrt81l80b8w" path="res://Scripts/pedestal.gd" id="7_272bh"]
+[ext_resource type="Script" uid="uid://bj8udomidf23d" path="res://Scripts/grid.gd" id="4_1bvp3"]
+[ext_resource type="PackedScene" uid="uid://cf7brgwaxlmud" path="res://addons/3d_rts_camera/rtscam.tscn" id="4_lquwl"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_lquwl"]
 
@@ -33,14 +31,6 @@ shadow_enabled = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_272bh")
-
-[node name="Player" parent="." instance=ExtResource("5_lquwl")]
-transform = Transform3D(1, 0, 0, 0, 0.57660335, 0.8170242, 0, -0.8170242, 0.57660335, 0, 3.964951, 2.7983427)
-
-[node name="Pedestal" parent="." instance=ExtResource("6_7mycd")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1001148, 0.02277708, 6.523655)
-script = ExtResource("7_272bh")
-interact_prompt = "Toggle"
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="."]
 transform = Transform3D(3, 0, 0, 0, 1, 0, 0, 0, 3, 1, 0, 0)
@@ -75,3 +65,10 @@ script = ExtResource("4_1bvp3")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D3/StaticBody3D"]
 shape = SubResource("ConvexPolygonShape3D_kek77")
+
+[node name="RTScamera" parent="." instance=ExtResource("4_lquwl")]
+camera_zoom_speed = 200.0
+camera_zoom_max = 20.0
+orbit_distance = 15.0
+edge_scroll_margin = 0.0
+edge_scroll_speed = 0.0
