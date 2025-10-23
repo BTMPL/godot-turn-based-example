@@ -55,11 +55,23 @@ collision_layer = 4097
 shape = SubResource("ConvexPolygonShape3D_kek77")
 
 [node name="MeshInstance3D2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+transform = Transform3D(3, 0, 0, 0, 1, 0, 0, 0, 3, -3, 0, 0)
 mesh = SubResource("BoxMesh_5vw27")
 skeleton = NodePath("")
+script = ExtResource("4_1bvp3")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D2"]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D2/StaticBody3D"]
+shape = SubResource("ConvexPolygonShape3D_kek77")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="."]
+transform = Transform3D(3, 0, 0, 0, 1, 0, 0, 0, 3, -3, 0.5, -3)
+mesh = SubResource("BoxMesh_5vw27")
+skeleton = NodePath("")
+script = ExtResource("4_1bvp3")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D3"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D3/StaticBody3D"]
 shape = SubResource("ConvexPolygonShape3D_kek77")

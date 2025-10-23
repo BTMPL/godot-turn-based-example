@@ -23,6 +23,7 @@ func _ready() -> void:
 	pass
 
 func _input(event: InputEvent) -> void:
+	return
 	if event is InputEventMouseMotion:
 		camera_look_input = event.relative
 	pass

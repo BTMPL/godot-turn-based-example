@@ -10,6 +10,7 @@ var debug: bool = false
 var tile_actual_size = tile_size - tile_safe_space
 
 var world_tiles = {};
+var models: Array[MeshInstance3D] = []
 
 
 var textures = {
@@ -42,25 +43,67 @@ func render():
 	
 func connect_body(model: MeshInstance3D, staticBody: StaticBody3D):
 	var cb = func _on_static_body_3d_input_event(camera: Node, event: InputEvent, event_position: Vector3, normal: Vector3, shape_idx: int) -> void:
-		var _tile_size_x = tile_size / model.scale.x;
-		var _tile_size_z = tile_size / model.scale.z;
 		var x = (event_position.x - model.position.x) / model.scale.x
 		var z = (event_position.z - model.position.z) / model.scale.z
-			
 		_reset_mesh_color()
 		
-		for i in world_tiles:
-			var tile = world_tiles[i]
-			var tile_coords = (tile.corners[0] as Vector3)		
-			if tile.model == model and (tile_coords.x < x and tile_coords.x + _tile_size_x > x) and (tile_coords.z < z and tile_coords.z + _tile_size_z > z):
-				var mesh = (tile.mesh as MeshInstance3D)
-				var arr_mesh = (mesh.mesh as ArrayMesh)
-				var mat2 = arr_mesh.surface_get_material(0)
-				(mat2 as StandardMaterial3D).albedo_color = Color(1, 0, 0, 1)
+		var tile = highlight_tile(model, get_tile_at(model, x, z))
+		if tile:
+			for d in ['N','S','E','W']:
+			#for d in ['W']:
+				var next = get_adjacent_tile(model, tile, d);
+				if next:
+					highlight_tile(model, next, Color(0, 1, 0, 0.25))
+	
 	staticBody.input_event.connect(cb)
+	
+func get_tile_at(model, x, z):
+	var _tile_size_x = tile_size / model.scale.x;
+	var _tile_size_z = tile_size / model.scale.z;	
+	
+	for i in world_tiles:
+		var tile = world_tiles[i]
+		var tile_coords = (tile.corners[0] as Vector3)		
+		if tile.model == model and (tile_coords.x < x and tile_coords.x + _tile_size_x > x) and (tile_coords.z < z and tile_coords.z + _tile_size_z > z):
+			return tile	
+	
+func highlight_tile(model, tile, color = Color(1, 0, 0, 1)):
+	if tile:
+		var mesh = (tile.mesh as MeshInstance3D)
+		var arr_mesh = (mesh.mesh as ArrayMesh)
+		var mat2 = arr_mesh.surface_get_material(0)
+		(mat2 as StandardMaterial3D).albedo_color = color
+		return tile
+	
+func get_adjacent_tile(model, to, direction: String):
+	var offsetX = 0;
+	var offsetZ = 0;
+	
+	if direction.contains("N"):
+		offsetZ = -tile_size
+	if direction.contains("S"):
+		offsetZ = tile_size
+	if direction.contains("W"):
+		offsetX = -tile_size
+	if direction.contains("E"):
+		offsetX = tile_size		
 
-func _exit_tree():
-	pass
+	var x = to.corners[0].x + (tile_size / 2 / model.scale.x) + offsetX / model.scale.x
+	var z = to.corners[0].z + (tile_size / 2 / model.scale.z) + offsetZ / model.scale.z
+	
+	var tile = get_tile_at(model, x, z)
+	if tile:
+		return tile
+	else:
+		# fixme
+		# - check if there's a tile at X/Z
+		# - if no, check if there's a tile on the other models
+		var toGlobal = model.to_global(Vector3(x, 0, z))
+		for otherModel in models.filter(func (i): return i != model):
+			var coords = otherModel.to_local(toGlobal)
+			var tileOnOtherModel = get_tile_at(otherModel, coords.x, coords.z)
+			if tileOnOtherModel:
+				return tileOnOtherModel
 	
 func _render_tile(index, color = null):
 	if not world_tiles[index]:
@@ -106,7 +149,10 @@ func _render_tile(index, color = null):
 	m.mesh = arr_mesh;	
 	tile.model.add_child(m)
 	
-func _create_world_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceState3D):
+func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceState3D):
+	if models.find(model) == -1:
+		models.append(model)
+		
 	var size = model.get_aabb().size * model.scale;
 
 	assert(fmod(size.x, tile_size) == 0.0 and fmod(size.z, tile_size) == 0.0, "The object X and Z size needs to be divisible by tile_size without remainder")
@@ -142,8 +188,6 @@ func _create_world_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSt
 					var world_corner = (corner - offset / model.scale);
 					world_corner.y = result.position.y + tile_elevation
 					world_corners.append(world_corner)
-					
-					print(corner - model.global_position)
 					
 					if debug:
 						var tmpMesh = MeshInstance3D.new()
