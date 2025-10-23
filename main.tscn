@@ -43,7 +43,7 @@ script = ExtResource("7_272bh")
 interact_prompt = "Toggle"
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="."]
-transform = Transform3D(15, 0, 0, 0, 1, 0, 0, 0, 4, 0, 0, 0)
+transform = Transform3D(3, 0, 0, 0, 1, 0, 0, 0, 3, 1, 0, 0)
 mesh = SubResource("BoxMesh_5vw27")
 skeleton = NodePath("")
 script = ExtResource("4_1bvp3")
@@ -55,37 +55,11 @@ collision_layer = 4097
 shape = SubResource("ConvexPolygonShape3D_kek77")
 
 [node name="MeshInstance3D2" type="MeshInstance3D" parent="."]
-transform = Transform3D(4, 0, 0, 0, 1, 0, 0, 0, 2, -5.5, 1, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 mesh = SubResource("BoxMesh_5vw27")
 skeleton = NodePath("")
-script = ExtResource("4_1bvp3")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D2"]
-collision_layer = 4097
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D2/StaticBody3D"]
-shape = SubResource("ConvexPolygonShape3D_kek77")
-
-[node name="MeshInstance3D4" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 2, -7, 1, -1)
-mesh = SubResource("BoxMesh_5vw27")
-skeleton = NodePath("")
-script = ExtResource("4_1bvp3")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D4"]
-collision_layer = 4097
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D4/StaticBody3D"]
-shape = SubResource("ConvexPolygonShape3D_kek77")
-
-[node name="MeshInstance3D3" type="MeshInstance3D" parent="."]
-transform = Transform3D(2.4067435, 0.45324397, 0, -1.2237587, 0.8913865, 0, 0, 0, 2, -5.513632, 0.45872617, -0.99958897)
-mesh = SubResource("BoxMesh_5vw27")
-skeleton = NodePath("")
-script = ExtResource("4_1bvp3")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D3"]
-collision_layer = 4097
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D3/StaticBody3D"]
 shape = SubResource("ConvexPolygonShape3D_kek77")

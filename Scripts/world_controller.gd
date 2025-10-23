@@ -18,12 +18,21 @@ var textures = {
 	"ATTACK": ImageTexture.create_from_image(Image.load_from_file("res://Assets/Tiles/attack.png"))
 }
 
-func _ready() -> void:
-	
-	#_create_world_grid()
-	
-	#for key in world_tiles:
-		#_render_tile(key)
+var uvs = PackedVector2Array([
+	Vector2(0.0, 0.0),
+	Vector2(1.0, 0.0), 
+	Vector2(0.0, 1.0), 
+	Vector2(1.0, 1.0) 
+])	
+var normals = PackedVector3Array([
+	Vector3(0, 1, 0),
+	Vector3(0, 1, 0),
+	Vector3(0, 1, 0),
+	Vector3(0, 1, 0)
+]);
+
+func _ready() -> void:		
+
 	pass
 	
 func render():
@@ -59,6 +68,9 @@ func _render_tile(index, color = null):
 	
 	var tile = world_tiles[index]
 	
+	if not tile.corners or tile.corners.size() < 4:
+		return
+	
 	var p1 = tile.corners[0]
 	var p2 = tile.corners[1]
 	var p3 = tile.corners[2]
@@ -68,25 +80,7 @@ func _render_tile(index, color = null):
 	world_tiles[index].mesh = m
 	m.position = Vector3.ZERO;
 
-	var vertices = PackedVector3Array()
-	
-	vertices.push_back(p1)
-	vertices.push_back(p2)
-	vertices.push_back(p4)
-	vertices.push_back(p3)
-	
-	var uvs = PackedVector2Array([
-		Vector2(0.0, 0.0),
-		Vector2(1.0, 0.0), 
-		Vector2(0.0, 1.0), 
-		Vector2(1.0, 1.0) 
-	])	
-		
-	var normals = PackedVector3Array();
-	normals.push_back(Vector3(0, 1, 0))
-	normals.push_back(Vector3(0, 1, 0))
-	normals.push_back(Vector3(0, 1, 0))
-	normals.push_back(Vector3(0, 1, 0))
+	var vertices = PackedVector3Array([p1, p2, p4, p3])
 	
 
 	var arr_mesh = ArrayMesh.new()
@@ -97,11 +91,7 @@ func _render_tile(index, color = null):
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	
 	if color:
-		var colors = PackedColorArray();
-		colors.push_back(color)
-		colors.push_back(color)
-		colors.push_back(color)
-		colors.push_back(color)		
+		var colors = PackedColorArray([color, color, color, color]);
 		arrays[Mesh.ARRAY_COLOR] = colors
 
 	arr_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays)
@@ -109,7 +99,7 @@ func _render_tile(index, color = null):
 	var mat = StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_texture = textures.MOVE
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA	
 
 	arr_mesh.surface_set_material(0, mat)
 	
@@ -118,8 +108,12 @@ func _render_tile(index, color = null):
 	
 func _create_world_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceState3D):
 	var size = model.get_aabb().size * model.scale;
+
+	assert(fmod(size.x, tile_size) == 0.0 and fmod(size.z, tile_size) == 0.0, "The object X and Z size needs to be divisible by tile_size without remainder")
+	
 	var tilesX = floor(size.x / tile_size)
 	var tilesZ = floor(size.z / tile_size)
+	
 		
 	var index = world_tiles.size()
 	for x in tilesX:
@@ -132,6 +126,7 @@ func _create_world_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSt
 				Vector3(x + 1, emitterHeight, z + 1) / model.scale,
 				Vector3(x, emitterHeight, z + 1) / model.scale,
 			]
+			
 			
 			var offset = model.scale / 2;
 			offset.y = 0
@@ -147,6 +142,8 @@ func _create_world_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSt
 					var world_corner = (corner - offset / model.scale);
 					world_corner.y = result.position.y + tile_elevation
 					world_corners.append(world_corner)
+					
+					print(corner - model.global_position)
 					
 					if debug:
 						var tmpMesh = MeshInstance3D.new()
@@ -164,6 +161,8 @@ func _create_world_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSt
 				'model': model,
 				'mesh': null
 			}
+			
+			
 	
 			world_tiles[index] = tile
 			
