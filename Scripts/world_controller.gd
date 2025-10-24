@@ -89,26 +89,25 @@ func get_adjacent_tile(model, to, direction: String):
 	if direction.contains("W"):
 		offsetX = -tile_size
 	if direction.contains("E"):
-		offsetX = tile_size		
+		offsetX = tile_size
 
-	var x = to.corners[0].x + (tile_size / 2 / model.scale.x) + offsetX / model.scale.x
-	var z = to.corners[0].z + (tile_size / 2 / model.scale.z) + offsetZ / model.scale.z
-	var y = to.z
+	var toVector = Vector3(to.x, to.y, to.z) + Vector3(offsetX / model.scale.x, 1, offsetZ / model.scale.z)
+
 	
-	var tile = get_tile_at(model, Vector3(x, y, z))
+	var tile = get_tile_at(model, toVector)
 	if tile and \
-		(abs(to.elevation - tile.elevation) <= max_elevation_difference):
+		(abs(to.y - tile.y) <= max_elevation_difference):
 		return tile
 	else:
 		# fixme
 		# - check if there's a tile at X/Z
 		# - if no, check if there's a tile on the other models
-		var toGlobal = model.to_global(Vector3(x, 0, z))
+		var toGlobal = model.to_global(toVector * Vector3(1, 0, 1))
 		for otherModel in models.filter(func (i): return i != model):
 			var coords = otherModel.to_local(toGlobal)
 			var tileOnOtherModel = get_tile_at(otherModel, coords)
 			if tileOnOtherModel and \
-				(abs(to.elevation - tileOnOtherModel.elevation) <= max_elevation_difference):
+				(abs(to.y - tileOnOtherModel.y) <= max_elevation_difference):
 				return tileOnOtherModel
 	
 func _render_tile(tile, color = null):	
@@ -188,13 +187,13 @@ func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSta
 					world_corners.append(world_corner)
 			
 			if world_corners.size() == 4:
-				var miny = min.callv(world_corners.map(func (item): return model.to_global(item).y))				
-				var maxy = max.callv(world_corners.map(func (item): return model.to_global(item).y))				
+				var miny = min.callv(world_corners.map(func (item): return model.to_global(item).y))
+				var maxy = max.callv(world_corners.map(func (item): return model.to_global(item).y))
 
 				world_tiles.append(WorldTile.new({
-					'x': x,
-					'z': z,
-					'elevation': miny + (maxy - miny) / 2,
+					'x': world_corners[0].x + (tile_size / 2 / model.scale.x),
+					'z': world_corners[1].z + (tile_size / 2 / model.scale.z),
+					'y': miny + (maxy - miny) / 2,
 					'corners': world_corners,
 					'model': model,
 					'mesh': null
