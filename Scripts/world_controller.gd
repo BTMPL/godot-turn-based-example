@@ -43,15 +43,28 @@ func render():
 		if not tile.mesh:
 			_render_tile(tile)
 	
+var _prev_target_tile: WorldTile = null
 func connect_body(model: MeshInstance3D, staticBody: StaticBody3D):
 	var cb = func _on_static_body_3d_input_event(camera: Node, event: InputEvent, event_position: Vector3, normal: Vector3, shape_idx: int) -> void:
 		var x = (event_position.x - model.position.x) / model.scale.x
 		var z = (event_position.z - model.position.z) / model.scale.z
-		var y = (event_position.y - model.position.y) / model.scale.y
-		_reset_mesh_color()
+		var y = (event_position.y - model.position.y) / model.scale.y		
 		
 		var tile = highlight_tile(model, get_tile_at(model, Vector3(x, y, z)))
 		if tile:
+			# prevent flicker when hovering over side faces of an object that would
+			# result in the same tile being selected, also some small optimisation
+			# on perfromance to not calculate things
+			
+			# this causes a bug, where moving the cursor fast would leave the target
+			# tile de-selected but neighbours still selected; ideally we'd implement
+			# this is temporary because we're going to implement hilighting on click anyway ...
+			if _prev_target_tile != tile:
+				_prev_target_tile = tile
+				_reset_mesh_color()
+			else:
+				return
+
 			for d in ['N','S','E','W']:
 				var next = get_adjacent_tile(model, tile, d);
 				if next:
@@ -93,22 +106,24 @@ func get_adjacent_tile(model, to, direction: String):
 
 	var toVector = Vector3(to.x, to.y, to.z) + Vector3(offsetX / model.scale.x, 1, offsetZ / model.scale.z)
 
-	
+	# fixme this is lazy
+	# to avoid situation where we have a 3x3 square and on top of it we have 1x1 square, moving the cursor
+	# on to the 3x3 would cause the 1x1 not to be hilighted (as a "step up"), but moving it onto the 1x1
+	# would hilight the parts on the 3x3 one (as a "step down") we're first checking if the location is
+	# on other models, and if so, we're using that; this is wasteful
+	var toGlobal = model.to_global(toVector * Vector3(1, 0, 1))
+	for otherModel in models.filter(func (i): return i != model):
+		var coords = otherModel.to_local(toGlobal)
+		var tileOnOtherModel = get_tile_at(otherModel, coords)
+		if tileOnOtherModel and \
+			(abs(to.y - tileOnOtherModel.y) <= max_elevation_difference):
+			return tileOnOtherModel	
+			
 	var tile = get_tile_at(model, toVector)
 	if tile and \
 		(abs(to.y - tile.y) <= max_elevation_difference):
 		return tile
-	else:
-		# fixme
-		# - check if there's a tile at X/Z
-		# - if no, check if there's a tile on the other models
-		var toGlobal = model.to_global(toVector * Vector3(1, 0, 1))
-		for otherModel in models.filter(func (i): return i != model):
-			var coords = otherModel.to_local(toGlobal)
-			var tileOnOtherModel = get_tile_at(otherModel, coords)
-			if tileOnOtherModel and \
-				(abs(to.y - tileOnOtherModel.y) <= max_elevation_difference):
-				return tileOnOtherModel
+
 	
 func _render_tile(tile, color = null):	
 	if not tile.corners or tile.corners.size() < 4:
