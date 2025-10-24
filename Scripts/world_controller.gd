@@ -1,6 +1,6 @@
 extends Node
 
-var WorldTile = load("res://Scripts/Classes/WorldTile.gd")
+
 
 var tile_size:float = 1
 var tile_safe_space:float = 0.2
@@ -12,7 +12,7 @@ var debug: bool = false
 
 var tile_actual_size = tile_size - tile_safe_space
 
-var world_tiles = {};
+var world_tiles: Array[WorldTile] = []
 var models: Array[MeshInstance3D] = []
 
 
@@ -29,19 +29,19 @@ var uvs = PackedVector2Array([
 	Vector2(1.0, 1.0) 
 ])	
 var normals = PackedVector3Array([
-	Vector3(0, 1, 0),
-	Vector3(0, 1, 0),
-	Vector3(0, 1, 0),
-	Vector3(0, 1, 0)
+	Vector3.UP,
+	Vector3.UP,
+	Vector3.UP,
+	Vector3.UP
 ]);
 
 func _ready() -> void:		
 	pass
 	
 func render():
-	for key in world_tiles:
-		if not world_tiles[key].mesh:
-			_render_tile(key)
+	for tile in world_tiles:
+		if not tile.mesh:
+			_render_tile(tile)
 	
 func connect_body(model: MeshInstance3D, staticBody: StaticBody3D):
 	var cb = func _on_static_body_3d_input_event(camera: Node, event: InputEvent, event_position: Vector3, normal: Vector3, shape_idx: int) -> void:
@@ -63,8 +63,7 @@ func get_tile_at(model, at):
 
 	var _tile_size = Vector3(tile_size, tile_size, tile_size) / model.scale
 	
-	for i in world_tiles:
-		var tile = world_tiles[i]
+	for tile in world_tiles:
 		var tile_coords = (tile.corners[0] as Vector3)		
 		if tile.model == model and \
 			(tile_coords.x < at.x and tile_coords.x + _tile_size.x > at.x) and \
@@ -112,12 +111,7 @@ func get_adjacent_tile(model, to, direction: String):
 				(abs(to.elevation - tileOnOtherModel.elevation) <= max_elevation_difference):
 				return tileOnOtherModel
 	
-func _render_tile(index, color = null):
-	if not world_tiles[index]:
-		return
-	
-	var tile = world_tiles[index]
-	
+func _render_tile(tile, color = null):	
 	if not tile.corners or tile.corners.size() < 4:
 		return
 	
@@ -127,7 +121,7 @@ func _render_tile(index, color = null):
 	var p4 = tile.corners[3]
 	 
 	var m = MeshInstance3D.new()
-	world_tiles[index].mesh = m
+	tile.mesh = m
 	m.position = Vector3.ZERO;
 
 	var vertices = PackedVector3Array([p1, p2, p4, p3])
@@ -166,8 +160,6 @@ func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSta
 	var tilesX = floor(size.x / tile_size)
 	var tilesZ = floor(size.z / tile_size)
 	
-		
-	var index = world_tiles.size()
 	for x in tilesX:
 		for z in tilesZ:
 			
@@ -198,23 +190,20 @@ func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSta
 			if world_corners.size() == 4:
 				var miny = min.callv(world_corners.map(func (item): return model.to_global(item).y))				
 				var maxy = max.callv(world_corners.map(func (item): return model.to_global(item).y))				
-				var tile = {
+
+				world_tiles.append(WorldTile.new({
 					'x': x,
 					'z': z,
 					'elevation': miny + (maxy - miny) / 2,
 					'corners': world_corners,
 					'model': model,
 					'mesh': null
-				}
-				world_tiles[index] = tile
-			
-			index += 1
+				}))
 
 	pass
 
 func _reset_mesh_color():
-	for i in world_tiles:
-		var tile = world_tiles[i]
+	for tile in world_tiles:
 		var mesh = (tile.mesh as MeshInstance3D)
 		var arr_mesh = (mesh.mesh as ArrayMesh)
 		var mat2 = arr_mesh.surface_get_material(0)
