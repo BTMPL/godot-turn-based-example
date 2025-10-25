@@ -1,4 +1,4 @@
-extends Node
+extends Node3D
 
 
 
@@ -58,9 +58,9 @@ func connect_body(model: MeshInstance3D, staticBody: StaticBody3D):
 		var tile = highlight_tile(get_tile_at(model, Vector3(x, y, z)))
 		if _event is InputEventMouseButton:
 			if _event.pressed && _event.button_index == 1:
-				var position = _prev_target_tile.model.to_global(Vector3(_prev_target_tile.x, _prev_target_tile.y, _prev_target_tile.z))
+				var _position = _prev_target_tile.model.to_global(Vector3(_prev_target_tile.x, _prev_target_tile.y, _prev_target_tile.z))
 				characters[0].is_moving = true
-				characters[0].target_position = position + Vector3(0, tile_size / 2 / model.scale.y, 0)
+				characters[0].target_position = _position + Vector3(0, tile_size / 2 / model.scale.y, 0)
 				pass
 		if tile:
 			# prevent flicker when hovering over side faces of an object that would
@@ -180,7 +180,7 @@ func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSta
 		models.append(model)
 		
 	var size = model.get_aabb().size * model.scale;
-	#assert(fmod(size.x, tile_size) == 0.0 and fmod(size.z, tile_size) == 0.0, "The object X and Z size needs to be divisible by tile_size without remainder")
+	assert(fmod(size.x, tile_size) == 0.0 and fmod(size.z, tile_size) == 0.0, "The object X and Z size needs to be divisible by tile_size without remainder")
 	
 	var tilesX = floor(size.x / tile_size)
 	var tilesZ = floor(size.z / tile_size)
@@ -190,30 +190,30 @@ func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSta
 			
 			var emitterHeight = 1000
 			var corners = [
-				Vector3(x, emitterHeight, z) / model.scale,
-				Vector3(x + 1, emitterHeight, z) / model.scale,
-				Vector3(x + 1, emitterHeight, z + 1) / model.scale,
-				Vector3(x, emitterHeight, z + 1) / model.scale,
-			]
+				Vector3(x, emitterHeight, z),
+				Vector3(x + 1, emitterHeight, z),
+				Vector3(x + 1, emitterHeight, z + 1) ,
+				Vector3(x, emitterHeight, z + 1),
+			].map(func (node): return (node) / model.scale + model.global_position)
 			
 			
 			var offset = model.scale / 2;
-			offset.y = 0
+			offset.y = 0		
 			
 			var world_corners: Array[Vector3] = [];
 			for corner in corners:
 				var from = corner;
 				var to = corner - Vector3(0, 2000, 0);
-				
-				var result = space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1 << (collision_layer_nr - 1)));
+				var result = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1 << (collision_layer_nr - 1)));
 				
 				
 				if result:
-					var world_corner = (corner - offset / model.scale);
-					world_corner.y = result.position.y + tile_elevation
+					var world_corner = (corner - offset / model.scale) - model.global_position;
+					world_corner.y = result.position.y + tile_elevation - model.global_position.y
 					world_corners.append(world_corner)
 
 			if world_corners.size() == 4:
+				print("hit")
 				var miny = min.callv(world_corners.map(func (item): return model.to_global(item).y))
 				var maxy = max.callv(world_corners.map(func (item): return model.to_global(item).y))
 
@@ -225,6 +225,8 @@ func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSta
 					'model': model,
 					'mesh': null
 				}))
+			else:
+				print("miss")
 	
 	pass
 
