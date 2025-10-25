@@ -2,7 +2,7 @@ extends Node3D
 
 
 
-var tile_size:float = 1
+var tile_size:float = 1.0
 var tile_safe_space:float = 0.2
 var tile_elevation = 0.01
 var collision_layer_nr:int = 13
@@ -14,7 +14,9 @@ var tile_actual_size = tile_size - tile_safe_space
 
 var world_tiles: Array[WorldTile] = []
 var characters: Array[CharacterBody3D] = []
+
 var models: Array[MeshInstance3D] = []
+var bodies: Array[StaticBody3D] = []
 
 
 var textures = {
@@ -175,12 +177,15 @@ func _render_tile(tile, color = null):
 	m.mesh = arr_mesh;	
 	tile.model.add_child(m)
 	
-func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceState3D):
+func create_model_grid(model: MeshInstance3D, body: StaticBody3D):
 	if models.find(model) == -1:
 		models.append(model)
+	if bodies.find(body) == -1:
+		bodies.append(body)
+		
 		
 	var size = model.get_aabb().size * model.scale;
-	assert(fmod(size.x, tile_size) == 0.0 and fmod(size.z, tile_size) == 0.0, "The object X and Z size needs to be divisible by tile_size without remainder")
+	#assert(fmod(size.x, tile_size) == 0.0 and fmod(size.z, tile_size) == 0.0, "The object X and Z size needs to be divisible by tile_size without remainder")
 	
 	var tilesX = floor(size.x / tile_size)
 	var tilesZ = floor(size.z / tile_size)
@@ -188,32 +193,49 @@ func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSta
 	for x in tilesX:
 		for z in tilesZ:
 			
+			var offset = model.scale / 2;
+			offset.y = 0					
 			var emitterHeight = 1000
 			var corners = [
 				Vector3(x, emitterHeight, z),
 				Vector3(x + 1, emitterHeight, z),
 				Vector3(x + 1, emitterHeight, z + 1) ,
 				Vector3(x, emitterHeight, z + 1),
-			].map(func (node): return (node) / model.scale + model.global_position)
+			].map(func (node): return (node) / model.scale + model.global_position - offset / model.scale)
 			
 			
-			var offset = model.scale / 2;
-			offset.y = 0		
-			
+
 			var world_corners: Array[Vector3] = [];
 			for corner in corners:
 				var from = corner;
 				var to = corner - Vector3(0, 2000, 0);
-				var result = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1 << (collision_layer_nr - 1)));
+				var exclude = bodies.filter(func (_body): return _body != body).map(func (_body): return _body.get_rid())
 				
+				var result
+				var safety = 3
+				# if there are 2 object that are close to each other, the ray collision might hit another model
+				# is there way to do a ray intersect only on specific object? if no, we're doing the inverse
+				# figure out which objects NOT to hit, if we hit any other then ourself, just add it to the list
+				# and try again; add a breaker just in case to not infinite loop ...
+				while true:
+					var ray = PhysicsRayQueryParameters3D.create(from, to, 1 << (collision_layer_nr - 1), exclude);
+					ray.hit_back_faces = false					
+					result = get_world_3d().direct_space_state.intersect_ray(ray);					
+					
+					safety -= 1
+					if safety == 0:
+						break
+					if not result or result.rid == body.get_rid():
+						break
+						
+					exclude.append(result.rid)
 				
 				if result:
-					var world_corner = (corner - offset / model.scale) - model.global_position;
+					var world_corner = (corner) - model.global_position;
 					world_corner.y = result.position.y + tile_elevation - model.global_position.y
 					world_corners.append(world_corner)
 
 			if world_corners.size() == 4:
-				print("hit")
 				var miny = min.callv(world_corners.map(func (item): return model.to_global(item).y))
 				var maxy = max.callv(world_corners.map(func (item): return model.to_global(item).y))
 
@@ -225,6 +247,7 @@ func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSta
 					'model': model,
 					'mesh': null
 				}))
+				print("hit")
 			else:
 				print("miss")
 	

@@ -47,6 +47,18 @@ edge_scroll_speed = 0.0
 
 [node name="Map" type="Node" parent="."]
 
+[node name="Samol Boy" type="MeshInstance3D" parent="Map"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.5, -1)
+mesh = SubResource("BoxMesh_5vw27")
+skeleton = NodePath("")
+script = ExtResource("4_1bvp3")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Map/Samol Boy"]
+collision_layer = 4097
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Map/Samol Boy/StaticBody3D"]
+shape = SubResource("ConvexPolygonShape3D_kek77")
+
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Map"]
 transform = Transform3D(3, 0, 0, 0, 1, 0, 0, 0, 3, 0, 0, 0)
 mesh = SubResource("BoxMesh_5vw27")
@@ -69,18 +81,6 @@ script = ExtResource("4_1bvp3")
 collision_layer = 4097
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Map/MeshInstance3D4/StaticBody3D"]
-shape = SubResource("ConvexPolygonShape3D_kek77")
-
-[node name="MeshInstance3D6" type="MeshInstance3D" parent="Map"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.016492, 1, 0.58930016)
-mesh = SubResource("BoxMesh_5vw27")
-skeleton = NodePath("")
-script = ExtResource("4_1bvp3")
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Map/MeshInstance3D6"]
-collision_layer = 4097
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Map/MeshInstance3D6/StaticBody3D"]
 shape = SubResource("ConvexPolygonShape3D_kek77")
 
 [node name="MeshInstance3D5" type="MeshInstance3D" parent="Map"]
