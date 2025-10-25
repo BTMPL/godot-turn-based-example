@@ -17,9 +17,9 @@ var models: Array[MeshInstance3D] = []
 
 
 var textures = {
-	"DEBUG": ImageTexture.create_from_image(Image.load_from_file("res://Assets/Tiles/debug.png")),
-	"MOVE": ImageTexture.create_from_image(Image.load_from_file("res://Assets/Tiles/accessable.png")),
-	"ATTACK": ImageTexture.create_from_image(Image.load_from_file("res://Assets/Tiles/attack.png"))
+	"DEBUG": load("res://Assets/Tiles/debug.png"),
+	"MOVE": load("res://Assets/Tiles/accessable.png"),
+	"ATTACK": load("res://Assets/Tiles/attack.png")
 }
 
 var uvs = PackedVector2Array([
@@ -45,12 +45,12 @@ func render():
 	
 var _prev_target_tile: WorldTile = null
 func connect_body(model: MeshInstance3D, staticBody: StaticBody3D):
-	var cb = func _on_static_body_3d_input_event(camera: Node, event: InputEvent, event_position: Vector3, normal: Vector3, shape_idx: int) -> void:
+	var cb = func _on_static_body_3d_input_event(_camera: Node, _event: InputEvent, event_position: Vector3, _normal: Vector3, _shape_idx: int) -> void:
 		var x = (event_position.x - model.position.x) / model.scale.x
 		var z = (event_position.z - model.position.z) / model.scale.z
 		var y = (event_position.y - model.position.y) / model.scale.y		
 		
-		var tile = highlight_tile(model, get_tile_at(model, Vector3(x, y, z)))
+		var tile = highlight_tile(get_tile_at(model, Vector3(x, y, z)))
 		if tile:
 			# prevent flicker when hovering over side faces of an object that would
 			# result in the same tile being selected, also some small optimisation
@@ -68,7 +68,7 @@ func connect_body(model: MeshInstance3D, staticBody: StaticBody3D):
 			for d in ['N','S','E','W']:
 				var next = get_adjacent_tile(model, tile, d);
 				if next:
-					highlight_tile(model, next, Color(0, 1, 0, 0.25))
+					highlight_tile(next, Color(0, 1, 0, 0.25))
 	
 	staticBody.input_event.connect(cb)
 	
@@ -83,7 +83,7 @@ func get_tile_at(model, at):
 			(tile_coords.z < at.z and tile_coords.z + _tile_size.z > at.z):
 			return tile	
 	
-func highlight_tile(model, tile, color = Color(1, 0, 0, 1)):
+func highlight_tile(tile, color = Color(1, 0, 0, 1)):
 	if tile:
 		var mesh = (tile.mesh as MeshInstance3D)
 		var arr_mesh = (mesh.mesh as ArrayMesh)
