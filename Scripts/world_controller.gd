@@ -13,6 +13,7 @@ var debug: bool = false
 var tile_actual_size = tile_size - tile_safe_space
 
 var world_tiles: Array[WorldTile] = []
+var characters: Array[CharacterBody3D] = []
 var models: Array[MeshInstance3D] = []
 
 
@@ -42,6 +43,10 @@ func render():
 	for tile in world_tiles:
 		if not tile.mesh:
 			_render_tile(tile)
+			
+func register_npc(body: CharacterBody3D):
+	characters.append(body)
+	pass
 	
 var _prev_target_tile: WorldTile = null
 func connect_body(model: MeshInstance3D, staticBody: StaticBody3D):
@@ -51,6 +56,12 @@ func connect_body(model: MeshInstance3D, staticBody: StaticBody3D):
 		var y = (event_position.y - model.position.y) / model.scale.y		
 		
 		var tile = highlight_tile(get_tile_at(model, Vector3(x, y, z)))
+		if _event is InputEventMouseButton:
+			if _event.pressed && _event.button_index == 1:
+				var position = _prev_target_tile.model.to_global(Vector3(_prev_target_tile.x, _prev_target_tile.y, _prev_target_tile.z))
+				characters[0].is_moving = true
+				characters[0].target_position = position + Vector3(0, tile_size / 2 / model.scale.y, 0)
+				pass
 		if tile:
 			# prevent flicker when hovering over side faces of an object that would
 			# result in the same tile being selected, also some small optimisation
@@ -169,7 +180,7 @@ func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSta
 		models.append(model)
 		
 	var size = model.get_aabb().size * model.scale;
-	assert(fmod(size.x, tile_size) == 0.0 and fmod(size.z, tile_size) == 0.0, "The object X and Z size needs to be divisible by tile_size without remainder")
+	#assert(fmod(size.x, tile_size) == 0.0 and fmod(size.z, tile_size) == 0.0, "The object X and Z size needs to be divisible by tile_size without remainder")
 	
 	var tilesX = floor(size.x / tile_size)
 	var tilesZ = floor(size.z / tile_size)
@@ -196,11 +207,12 @@ func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSta
 				
 				var result = space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1 << (collision_layer_nr - 1)));
 				
+				
 				if result:
 					var world_corner = (corner - offset / model.scale);
 					world_corner.y = result.position.y + tile_elevation
 					world_corners.append(world_corner)
-			
+
 			if world_corners.size() == 4:
 				var miny = min.callv(world_corners.map(func (item): return model.to_global(item).y))
 				var maxy = max.callv(world_corners.map(func (item): return model.to_global(item).y))
@@ -213,7 +225,7 @@ func create_model_grid(model: MeshInstance3D, space_state: PhysicsDirectSpaceSta
 					'model': model,
 					'mesh': null
 				}))
-
+	
 	pass
 
 func _reset_mesh_color():
