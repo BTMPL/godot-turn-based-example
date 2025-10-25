@@ -19,7 +19,6 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0
 		var diff = global_position - target_position;
 		if diff.x == 0 and diff.z == 0 and abs((global_position - target_position).y) < 0.1: 
-			print("I'm where I need to be")
 			is_moving = false
 		global_position = global_position.move_toward(target_position, delta * move_speed)
 	

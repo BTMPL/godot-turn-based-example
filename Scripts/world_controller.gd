@@ -63,6 +63,7 @@ func connect_body(model: MeshInstance3D, staticBody: StaticBody3D):
 				var _position = _prev_target_tile.model.to_global(Vector3(_prev_target_tile.x, _prev_target_tile.y, _prev_target_tile.z))
 				characters[0].is_moving = true
 				characters[0].target_position = _position + Vector3(0, tile_size / 2 / model.scale.y, 0)
+				print(characters[0].target_position)
 				pass
 		if tile:
 			# prevent flicker when hovering over side faces of an object that would
@@ -247,9 +248,6 @@ func create_model_grid(model: MeshInstance3D, body: StaticBody3D):
 					'model': model,
 					'mesh': null
 				}))
-				print("hit")
-			else:
-				print("miss")
 	
 	pass
 
